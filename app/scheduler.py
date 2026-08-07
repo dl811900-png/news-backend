@@ -36,13 +36,14 @@ def scheduled_scrape_job():
             # Process each article
             for article in articles:
                 article_text = article.get("article_text")
+                article_title = article.get("title", "")
                 
-                # AI processing
-                if article_text and ai_processor.client:
-                    processed_data = ai_processor.process_article(article_text)
+                # NLP processing
+                if article_text:
+                    processed_data = ai_processor.process_article(article_text, article_title)
                     
                     if processed_data:
-                        # Merge raw article data with AI processed data
+                        # Merge raw article data with NLP processed data
                         article.update({
                             "raw_title": article.get("title"),
                             "raw_text": article.get("article_text"),
@@ -53,13 +54,13 @@ def scheduled_scrape_job():
                             "sentiment": processed_data.sentiment.value,
                         })
                     else:
-                        # Save without AI processing
+                        # Save without NLP processing
                         article.update({
                             "raw_title": article.get("title"),
                             "raw_text": article.get("article_text"),
                         })
                 else:
-                    # Save without AI processing
+                    # Save without NLP processing
                     article.update({
                         "raw_title": article.get("title"),
                         "raw_text": article.get("article_text"),

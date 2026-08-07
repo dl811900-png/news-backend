@@ -1,11 +1,11 @@
 # News Scraping API
 
-A FastAPI backend for news article scraping with AI preprocessing pipeline using Claude API and MongoDB storage.
+A FastAPI backend for news article scraping with local NLP preprocessing pipeline using spaCy and NLTK.
 
 ## Features
 
 - **Web Scraping**: Scrape articles from news sites using requests + BeautifulSoup4 with Playwright fallback for JS-heavy sites
-- **AI Processing**: Automatically analyze articles with Claude API for title cleaning, summarization, categorization, tagging, and sentiment analysis
+- **Local NLP Processing**: Automatically analyze articles with spaCy + NLTK for title cleaning, summarization, categorization, tagging, and sentiment analysis (no external API calls)
 - **MongoDB Storage**: Store articles with duplicate prevention using source_url as unique key
 - **Scheduled Scraping**: APScheduler runs scraping jobs every hour on configured URLs
 - **REST API**: Full REST API with endpoints for triggering scrapes, retrieving articles, and viewing statistics
@@ -18,7 +18,7 @@ A FastAPI backend for news article scraping with AI preprocessing pipeline using
 │   ├── __init__.py
 │   ├── main.py           # FastAPI app entrypoint
 │   ├── scraper.py        # Scraping logic
-│   ├── ai_processor.py   # AI preprocessing with Claude
+│   ├── ai_processor.py   # Local NLP preprocessing with spaCy + NLTK
 │   ├── db.py             # MongoDB connection
 │   ├── models.py         # Pydantic models
 │   └── scheduler.py      # Scheduled scraping jobs
@@ -31,7 +31,6 @@ A FastAPI backend for news article scraping with AI preprocessing pipeline using
 
 - Python 3.8+
 - MongoDB (local or remote instance)
-- Anthropic API key (for Claude AI processing)
 
 ## Setup Instructions
 
@@ -41,13 +40,22 @@ A FastAPI backend for news article scraping with AI preprocessing pipeline using
 pip install -r requirements.txt
 ```
 
-### 2. Install Playwright Browsers
+### 2. Install NLP Models and Data
+
+After installing dependencies, download the required spaCy model and NLTK data:
+
+```bash
+python -m spacy download en_core_web_sm
+python -c "import nltk; nltk.download('vader_lexicon')"
+```
+
+### 3. Install Playwright Browsers
 
 ```bash
 playwright install chromium
 ```
 
-### 3. Configure Environment Variables
+### 4. Configure Environment Variables
 
 Copy `.env.example` to `.env` and fill in your values:
 
@@ -58,10 +66,9 @@ cp .env.example .env
 Edit `.env` with your actual values:
 ```
 MONGODB_URI=mongodb://localhost:27017
-ANTHROPIC_API_KEY=your_actual_anthropic_api_key_here
 ```
 
-### 4. Start MongoDB
+### 5. Start MongoDB
 
 If using local MongoDB:
 ```bash
@@ -71,7 +78,7 @@ net start MongoDB
 # Or if using MongoDB Atlas, just update MONGODB_URI in .env
 ```
 
-### 5. Configure Scheduled Scraping URLs
+### 6. Configure Scheduled Scraping URLs
 
 Edit `app/scheduler.py` and add your desired news URLs to the `SCRAPE_URLS` list:
 
@@ -160,15 +167,15 @@ Get statistics about articles in the database.
 }
 ```
 
-## AI Processing Details
+## NLP Processing Details
 
-The Claude API processes each article and returns:
+The local NLP pipeline (spaCy + NLTK) processes each article:
 
-- **cleaned_title**: Concise, cleaned version of the article title
-- **summary**: 2-3 sentence summary of the article
-- **category**: One of: politics, business, sports, technology, entertainment, world, other
-- **tags**: Array of 3-5 relevant keywords
-- **sentiment**: positive, negative, or neutral
+- **cleaned_title**: Whitespace and special character cleanup from the original title
+- **summary**: First 2-3 meaningful sentences extracted using spaCy sentence splitting
+- **category**: Keyword-based classification (politics, business, sports, technology, entertainment, world, other)
+- **tags**: Up to 5 named entities extracted using spaCy NER (PERSON, ORG, GPE, LOC)
+- **sentiment**: VADER sentiment analysis (positive/negative/neutral based on compound score)
 
 ## MongoDB Schema
 
@@ -178,11 +185,11 @@ Articles are stored in the `news_db.articles` collection with the following fiel
 - `scraped_at` - Timestamp when article was scraped
 - `raw_title` - Original title from the article
 - `raw_text` - Full article text
-- `cleaned_title` - AI-processed title
-- `summary` - AI-generated summary
-- `category` - AI-categorized topic
-- `tags` - AI-generated keyword tags
-- `sentiment` - AI-analyzed sentiment
+- `cleaned_title` - NLP-processed title
+- `summary` - NLP-generated summary
+- `category` - NLP-categorized topic
+- `tags` - NLP-extracted named entities
+- `sentiment` - NLP-analyzed sentiment
 - `published_date` - Original publication date (if available)
 
 ## Scheduler Configuration
@@ -223,10 +230,10 @@ logging.basicConfig(level=logging.DEBUG)  # For more verbose logging
 - Check MONGODB_URI in .env file
 - Verify network connectivity if using remote MongoDB
 
-### Claude API Issues
-- Verify ANTHROPIC_API_KEY is set correctly
-- Check your API key has credits available
-- Review Anthropic API status page
+### NLP Processing Issues
+- Ensure spaCy model is installed: `python -m spacy download en_core_web_sm`
+- Verify NLTK data is downloaded: `python -c "import nltk; nltk.download('vader_lexicon')`
+- Check logs for specific NLP initialization errors
 
 ### Scraping Issues
 - Some sites may block scraping - consider using proxies
@@ -237,5 +244,6 @@ logging.basicConfig(level=logging.DEBUG)  # For more verbose logging
 
 - The scraper uses common HTML selectors that work with many news sites
 - For specific sites, you may need to customize selectors in `app/scraper.py`
-- The AI processing uses Claude 3 Haiku for cost efficiency
+- NLP processing uses local spaCy and NLTK libraries - no external API costs
 - Consider rate limits when scheduling frequent scraping jobs
+- Category classification is keyword-based - you can extend keywords in `app/ai_processor.py`

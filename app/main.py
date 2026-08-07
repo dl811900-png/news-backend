@@ -43,7 +43,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="News Scraping API",
-    description="API for scraping news articles with AI preprocessing",
+    description="API for scraping news articles with local NLP preprocessing",
     version="1.0.0",
     lifespan=lifespan
 )
@@ -62,7 +62,7 @@ app.add_middleware(
 async def trigger_scrape(request: ScrapeRequest):
     """
     Trigger scraping of articles from a URL.
-    Scrapes articles, processes them with AI, and saves to MongoDB.
+    Scrapes articles, processes them with NLP, and saves to MongoDB.
     """
     try:
         logger.info(f"Triggering scrape for URL: {request.url}")
@@ -82,10 +82,11 @@ async def trigger_scrape(request: ScrapeRequest):
         
         for article in articles:
             article_text = article.get("article_text")
+            article_title = article.get("title", "")
             
-            # AI processing
-            if article_text and ai_processor.client:
-                processed_data = ai_processor.process_article(article_text)
+            # NLP processing
+            if article_text:
+                processed_data = ai_processor.process_article(article_text, article_title)
                 
                 if processed_data:
                     article.update({
