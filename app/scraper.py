@@ -4,7 +4,6 @@ from typing import List, Optional, Dict
 from urllib.parse import urljoin, urlparse
 import requests
 from bs4 import BeautifulSoup
-from playwright.sync_api import sync_playwright
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -185,28 +184,10 @@ class NewsScraper:
             "source_url": url,
         }
 
-    def _scrape_with_playwright(self, url: str) -> Optional[Dict[str, Optional[str]]]:
-        try:
-            with sync_playwright() as p:
-                browser = p.chromium.launch(headless=True)
-                page = browser.new_page()
-                page.goto(url, wait_until="networkidle", timeout=30000)
-
-                html = page.content()
-                soup = BeautifulSoup(html, "lxml")
-
-                content = self._extract_article_content(soup, url)
-
-                browser.close()
-                return content
-        except Exception as e:
-            logger.error(f"Playwright scraping failed for {url}: {e}")
-            return None
-
     def scrape_article(self, url: str) -> Optional[Dict[str, Optional[str]]]:
         logger.info(f"Scraping article: {url}")
 
-        # Try with requests first
+        # Try with requests
         response = self._make_request(url)
         if response:
             try:
@@ -223,25 +204,14 @@ class NewsScraper:
                     logger.info(f"Successfully scraped with requests: {url}")
                     return content
                 else:
-                    logger.warning(f"Insufficient or paywalled content with requests, trying Playwright: {url}")
+                    logger.warning(f"Insufficient or paywalled content, skipping: {url}")
+                    return None
             except Exception as e:
                 logger.error(f"Error parsing HTML with requests: {e}")
+                return None
 
-        # Fallback to Playwright for JS-heavy sites
-        logger.info(f"Trying Playwright for: {url}")
-        content = self._scrape_with_playwright(url)
-
-        if (
-            content
-            and content.get("article_text")
-            and len(content["article_text"]) > 100
-            and not self._is_paywall_content(content["article_text"])
-        ):
-            logger.info(f"Successfully scraped with Playwright: {url}")
-            return content
-        else:
-            logger.error(f"Failed to scrape article (paywall or insufficient content): {url}")
-            return None
+        logger.error(f"Failed to scrape article (no response): {url}")
+        return None
 
     def scrape_articles(self, url: str) -> List[Dict[str, Optional[str]]]:
         logger.info(f"Starting scrape for: {url}")
