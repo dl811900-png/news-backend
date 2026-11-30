@@ -76,7 +76,7 @@ class AIProcessor:
             return Sentiment.NEUTRAL
 
     def _classify_category(self, text: str) -> Category:
-        """Classify category using keyword matching"""
+        """Classify category using whole-word keyword matching"""
         if not text:
             return Category.OTHER
         
@@ -86,7 +86,8 @@ class AIProcessor:
         for category, keywords in self.category_keywords.items():
             score = 0
             for keyword in keywords:
-                score += text_lower.count(keyword.lower())
+                # Whole words only (plural forms allowed), so "ai" does not match inside "said"
+                score += len(re.findall(r"\b" + re.escape(keyword.lower()) + r"(?:s|es)?\b", text_lower))
             category_scores[category] = score
         
         # Find category with highest score
