@@ -12,9 +12,11 @@ logger = logging.getLogger(__name__)
 # Configuration list of URLs to scrape
 # Edit this list to add/remove news sources
 SCRAPE_URLS = [
-    # Example URLs - replace with actual news sites you want to scrape
-    # "https://example-news-site.com",
-    # "https://another-news-source.com/news",
+    "https://timesofindia.indiatimes.com/india",
+    "https://timesofindia.indiatimes.com/business",
+    "https://timesofindia.indiatimes.com/technology",
+    "https://timesofindia.indiatimes.com/sports",
+    "https://indianexpress.com/section/india/",
 ]
 
 
